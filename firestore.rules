@@ -1,0 +1,399 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.@]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email in ['ghostman44vx@gmail.com', 'badalffx1m@gmail.com']) ||
+        exists(/databases/$(database)/documents/Admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true &&
+         exists(/databases/$(database)/documents/AdminInvites/$(request.auth.token.email)))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 60 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 60 &&
+             data.ffName is string && data.ffName.size() >= 1 && data.ffName.size() <= 40 &&
+             data.ffUid is string && data.ffUid.size() >= 4 && data.ffUid.size() <= 30 &&
+             (!('passcodeHash' in data) || (data.passcodeHash is string && data.passcodeHash.size() <= 128)) &&
+             data.role in ['player', 'admin'] &&
+             data.walletBalance is int && data.walletBalance >= 0 && data.walletBalance <= 10000000 &&
+             data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 1000000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+             data.totalWon is int && data.totalWon >= 0 && data.totalWon <= 100000000;
+    }
+
+    function isValidLeaderboard(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.ffName is string && data.ffName.size() >= 1 && data.ffName.size() <= 40 &&
+             data.ffUid is string && data.ffUid.size() >= 4 && data.ffUid.size() <= 30 &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 60 &&
+             data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 1000000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+             data.totalWon is int && data.totalWon >= 0 && data.totalWon <= 100000000 &&
+             data.seasonId == 'active';
+    }
+
+    function isValidMatch(data) {
+      return data.mapType is string && data.mapType.size() >= 1 && data.mapType.size() <= 50 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.mapName is string && data.mapName.size() >= 1 && data.mapName.size() <= 60 &&
+             (!('priceList' in data) || (data.priceList is string && data.priceList.size() <= 500)) &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 1000000 &&
+             data.prizePool is int && data.prizePool >= 0 && data.prizePool <= 10000000 &&
+             data.winnerPrize is int && data.winnerPrize >= 0 && data.winnerPrize <= 10000000 &&
+             data.runnerUpPrize is int && data.runnerUpPrize >= 0 && data.runnerUpPrize <= 10000000 &&
+             data.perKill is int && data.perKill >= 0 && data.perKill <= 100000 &&
+             data.matchTime is string && data.matchTime.size() >= 1 && data.matchTime.size() <= 30 &&
+             data.matchDate is string && data.matchDate.size() >= 1 && data.matchDate.size() <= 30 &&
+             data.startAtMillis is int && data.startAtMillis >= 0 &&
+             data.mode in ['SOLO', 'DUO', 'SQUAD'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 100 &&
+             data.joinedCount is int && data.joinedCount >= 0 && data.joinedCount <= data.maxPlayers &&
+             (!('joinedPlayerNames' in data) || (data.joinedPlayerNames is list && data.joinedPlayerNames.size() <= 100)) &&
+             (!('rankPrizes' in data) || (data.rankPrizes is list && data.rankPrizes.size() <= 10)) &&
+             data.roomReleased is bool &&
+             data.status in ['UPCOMING', 'ONGOING', 'COMPLETED'] &&
+             (!('thumbnailKey' in data) || (data.thumbnailKey is string && data.thumbnailKey.size() <= 60)) &&
+             (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 300000)) &&
+             data.visibility == 'public' &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidRoomSecret(data) {
+      return data.roomId is string && data.roomId.size() <= 40 &&
+             data.roomPassword is string && data.roomPassword.size() <= 40 &&
+             data.released is bool;
+    }
+
+    function isValidJoin(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.matchId is string && data.matchId.size() >= 1 && data.matchId.size() <= 128 &&
+             data.mapType is string && data.mapType.size() >= 1 && data.mapType.size() <= 50 &&
+             data.matchTitle is string && data.matchTitle.size() >= 1 && data.matchTitle.size() <= 120 &&
+             data.ffName is string && data.ffName.size() >= 1 && data.ffName.size() <= 40 &&
+             data.ffUid is string && data.ffUid.size() >= 4 && data.ffUid.size() <= 30 &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 1000000 &&
+             data.status in ['JOINED', 'COMPLETED'] &&
+             data.kills is int && data.kills >= 0 && data.kills <= 100 &&
+             data.position is int && data.position >= 0 && data.position <= 100 &&
+             data.prizeAmount is int && data.prizeAmount >= 0 && data.prizeAmount <= 10000000 &&
+             data.payoutPaid is bool;
+    }
+
+    function isValidPayment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fromUserId is string && data.fromUserId.size() >= 1 && data.fromUserId.size() <= 128 &&
+             data.toUserId is string && data.toUserId.size() >= 1 && data.toUserId.size() <= 128 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 &&
+             data.participantUids[0] is string &&
+             data.type in ['ADD_MONEY', 'WITHDRAW', 'JOIN_ENTRY', 'PAY_TO_ADMIN', 'PLAYER_PRIZE', 'ADMIN_ADJUST'] &&
+             data.amount is int && data.amount > 0 && data.amount <= 1000000 &&
+             data.method in ['UPI', 'BANK', 'WALLET'] &&
+             (!('upiOrBankDetails' in data) || (data.upiOrBankDetails is string && data.upiOrBankDetails.size() <= 120)) &&
+             (!('matchId' in data) || (data.matchId is string && data.matchId.size() <= 128)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 160)) &&
+             data.status in ['COMPLETED', 'PENDING'];
+    }
+
+    function isValidAppConfig(data) {
+      return data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.ownerTitle is string && data.ownerTitle.size() >= 1 && data.ownerTitle.size() <= 60 &&
+             (!('ownerDpBase64' in data) || (data.ownerDpBase64 is string && data.ownerDpBase64.size() <= 300000)) &&
+             data.upiId is string && data.upiId.size() <= 100 &&
+             (!('qrBase64' in data) || (data.qrBase64 is string && data.qrBase64.size() <= 300000)) &&
+             (!('qrCaption' in data) || (data.qrCaption is string && data.qrCaption.size() <= 160)) &&
+             data.tournamentLink is string && data.tournamentLink.size() >= 1 && data.tournamentLink.size() <= 200 &&
+             data.contactNumber is string && data.contactNumber.size() >= 6 && data.contactNumber.size() <= 30 &&
+             (!('importantNotice' in data) || (data.importantNotice is string && data.importantNotice.size() <= 1000)) &&
+             (!('tournamentRules' in data) || (data.tournamentRules is string && data.tournamentRules.size() <= 4000)) &&
+             data.adminWalletBalance is int && data.adminWalletBalance >= 0 && data.adminWalletBalance <= 100000000 &&
+             (!('adminWalletEmail' in data) || (data.adminWalletEmail is string && data.adminWalletEmail.size() <= 120));
+    }
+
+    function isValidMapConfig(data) {
+      return data.mapType is string && data.mapType.size() >= 1 && data.mapType.size() <= 50 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.subtitleText is string && data.subtitleText.size() <= 80 &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 1000000 &&
+             data.prizePool is int && data.prizePool >= 0 && data.prizePool <= 10000000 &&
+             data.perKill is int && data.perKill >= 0 && data.perKill <= 100000 &&
+             data.matchTime is string && data.matchTime.size() <= 30 &&
+             (!('thumbnailBase64' in data) || (data.thumbnailBase64 is string && data.thumbnailBase64.size() <= 300000)) &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 50;
+    }
+
+    function isValidSms(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.audience == 'all' &&
+             data.recipientCount is int && data.recipientCount >= 0 && data.recipientCount <= 100000 &&
+             data.sentBy is string && data.sentBy.size() >= 1 && data.sentBy.size() <= 128;
+    }
+
+    // 1. Users (Private PII + Wallet)
+    match /Users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'mobileNumber', 'email', 'country', 'ffName', 'ffUid', 'role', 'walletBalance', 'totalKills', 'matchesPlayed', 'totalWon', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'mobileNumber', 'email', 'country', 'ffName', 'ffUid', 'passcodeHash', 'role', 'walletBalance', 'totalKills', 'matchesPlayed', 'totalWon', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (isOwner(userId) && incoming().role == 'player' && incoming().walletBalance == 0 && incoming().totalKills == 0 && incoming().matchesPlayed == 0 && incoming().totalWon == 0) ||
+                         isAdmin()
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().totalKills == existing().totalKills &&
+                           incoming().totalWon == existing().totalWon &&
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'email', 'country', 'ffName', 'ffUid', 'passcodeHash', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'matchesPlayed', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'updatedAt'])
+                           )
+                         )
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. Leaderboard (Public non-PII stats)
+    match /Leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().seasonId == 'active';
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidLeaderboard(incoming()) &&
+                       incoming().userId == userId &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (isOwner(userId) && incoming().totalKills == 0 && incoming().matchesPlayed == 0 && incoming().totalWon == 0) ||
+                         isAdmin()
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidLeaderboard(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().totalKills == existing().totalKills &&
+                           incoming().totalWon == existing().totalWon &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['ffName', 'ffUid', 'country', 'matchesPlayed', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. Matches & Room Secrets
+    match /Matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isAdmin() &&
+                       isValidId(matchId) &&
+                       isValidMatch(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(matchId) &&
+                       isValidMatch(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().status in ['UPCOMING', 'ONGOING'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['joinedCount', 'joinedPlayerNames', 'updatedAt']) &&
+                           incoming().joinedCount == existing().joinedCount + 1 &&
+                           incoming().joinedCount <= existing().maxPlayers
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(matchId);
+
+      match /room_secrets/{secretId} {
+        allow get: if isSignedIn() &&
+                      isValidId(matchId) &&
+                      secretId == 'info' &&
+                      (
+                        isAdmin() ||
+                        (
+                          existing().released == true &&
+                          exists(/databases/$(database)/documents/Joins/$(request.auth.uid + '_' + matchId))
+                        )
+                      );
+        allow list: if false;
+        allow create, update: if isAdmin() &&
+                                 isValidId(matchId) &&
+                                 secretId == 'info' &&
+                                 isValidRoomSecret(incoming()) &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isAdmin() && isValidId(matchId);
+      }
+    }
+
+    // 4. Joins
+    match /Joins/{joinId} {
+      allow get: if isSignedIn() && isValidId(joinId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(joinId) &&
+                       isValidJoin(incoming()) &&
+                       joinId == request.auth.uid + '_' + incoming().matchId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'JOINED' &&
+                       incoming().kills == 0 &&
+                       incoming().position == 0 &&
+                       incoming().prizeAmount == 0 &&
+                       incoming().payoutPaid == false &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/Matches/$(incoming().matchId));
+
+      allow update: if isAdmin() &&
+                       isValidId(joinId) &&
+                       isValidJoin(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().matchId == existing().matchId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isAdmin() && isValidId(joinId);
+    }
+
+    // 5. Payments
+    match /Payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (request.auth.uid in existing().participantUids || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids || existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(paymentId) &&
+                       isValidPayment(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           request.auth.uid in incoming().participantUids &&
+                           incoming().type in ['ADD_MONEY', 'WITHDRAW', 'JOIN_ENTRY', 'PAY_TO_ADMIN']
+                         )
+                       );
+
+      allow update, delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // 6. AppConfig
+    match /AppConfig/{configId} {
+      allow get: if isSignedIn() && configId == 'tournament';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       configId == 'tournament' &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       configId == 'tournament' &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['adminWalletBalance', 'updatedAt']) &&
+                           incoming().adminWalletBalance >= existing().adminWalletBalance
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    // 7. MapConfigs
+    match /MapConfigs/{mapId} {
+      allow get: if isSignedIn() && isValidId(mapId);
+      allow list: if isSignedIn() && existing().active == true;
+      allow create, update: if isAdmin() &&
+                               isValidId(mapId) &&
+                               isValidMapConfig(incoming()) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin() && isValidId(mapId);
+    }
+
+    // 8. SmsAnnouncements
+    match /SmsAnnouncements/{smsId} {
+      allow get: if isSignedIn() && isValidId(smsId);
+      allow list: if isSignedIn() && existing().audience == 'all';
+      allow create, update: if isAdmin() &&
+                               isValidId(smsId) &&
+                               isValidSms(incoming()) &&
+                               incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow delete: if isAdmin() && isValidId(smsId);
+    }
+
+    // 9. Admins & AdminInvites
+    match /Admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /AdminInvites/{emailDoc} {
+      allow get: if isSignedIn() && (request.auth.token.email == emailDoc || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+  }
+}

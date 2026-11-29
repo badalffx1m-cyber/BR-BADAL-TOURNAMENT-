@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Badal Tournament</string>
+    <string name="app_brand_caps">BADAL TOURNAMENT</string>
+    <string name="owner_default_name">BR BADAL 1M</string>
+    <string name="owner_role_title">Tournament Owner</string>
+    <string name="add_money_security_note">Pay Karo Fir Wallet Me Paisa Aayega 100% Safe and Secure</string>
+    <string name="support_phone">8208713691</string>
+    <string name="tournament_share_link">https://badaltournament.app/join</string>
+</resources>

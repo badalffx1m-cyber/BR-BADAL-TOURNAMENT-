@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered tournament player or admin profile and wallet balance (PII restricted to owner and admin).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string", "description": "Display or full name" },
+        "mobileNumber": { "type": "string", "description": "User mobile phone number" },
+        "email": { "type": "string", "description": "User Gmail address" },
+        "country": { "type": "string", "description": "User country" },
+        "ffName": { "type": "string", "description": "In-game Free Fire name" },
+        "ffUid": { "type": "string", "description": "In-game Free Fire UID" },
+        "passcodeHash": { "type": "string", "description": "SHA-256 hash of optional recovery passcode" },
+        "role": { "type": "string", "enum": ["player", "admin"], "description": "Account role" },
+        "walletBalance": { "type": "integer", "description": "Current wallet balance in INR" },
+        "totalKills": { "type": "integer", "description": "Career total kills" },
+        "matchesPlayed": { "type": "integer", "description": "Total joined matches" },
+        "totalWon": { "type": "integer", "description": "Total winnings in INR" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "fullName", "mobileNumber", "email", "country", "ffName", "ffUid", "role", "walletBalance", "totalKills", "matchesPlayed", "totalWon", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII player stats for Players tab and Top Players.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ffName": { "type": "string" },
+        "ffUid": { "type": "string" },
+        "country": { "type": "string" },
+        "totalKills": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "totalWon": { "type": "integer" },
+        "seasonId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ffName", "ffUid", "country", "totalKills", "matchesPlayed", "totalWon", "seasonId", "updatedAt"]
+    },
+    "TournamentMatch": {
+      "title": "TournamentMatch",
+      "description": "Esports match room created by Admin.",
+      "type": "object",
+      "properties": {
+        "mapType": { "type": "string" },
+        "title": { "type": "string" },
+        "mapName": { "type": "string" },
+        "priceList": { "type": "string" },
+        "entryFee": { "type": "integer" },
+        "prizePool": { "type": "integer" },
+        "winnerPrize": { "type": "integer" },
+        "runnerUpPrize": { "type": "integer" },
+        "perKill": { "type": "integer" },
+        "matchTime": { "type": "string" },
+        "matchDate": { "type": "string" },
+        "startAtMillis": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["SOLO", "DUO", "SQUAD"] },
+        "maxPlayers": { "type": "integer" },
+        "joinedCount": { "type": "integer" },
+        "roomReleased": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["UPCOMING", "ONGOING", "COMPLETED"] },
+        "thumbnailKey": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "visibility": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mapType", "title", "mapName", "entryFee", "prizePool", "winnerPrize", "runnerUpPrize", "perKill", "matchTime", "matchDate", "startAtMillis", "mode", "maxPlayers", "joinedCount", "roomReleased", "status", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RoomSecret": {
+      "title": "RoomSecret",
+      "description": "Custom Room ID and Password released by Admin to joined players.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "roomPassword": { "type": "string" },
+        "released": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "roomPassword", "released", "updatedAt"]
+    },
+    "MatchJoin": {
+      "title": "MatchJoin",
+      "description": "Player entry and match result/payout record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "mapType": { "type": "string" },
+        "matchTitle": { "type": "string" },
+        "ffName": { "type": "string" },
+        "ffUid": { "type": "string" },
+        "entryFee": { "type": "integer" },
+        "status": { "type": "string", "enum": ["JOINED", "COMPLETED"] },
+        "kills": { "type": "integer" },
+        "position": { "type": "integer" },
+        "prizeAmount": { "type": "integer" },
+        "payoutPaid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "matchId", "mapType", "matchTitle", "ffName", "ffUid", "entryFee", "status", "kills", "position", "prizeAmount", "payoutPaid", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Wallet ledger transaction record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fromUserId": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "type": { "type": "string", "enum": ["ADD_MONEY", "WITHDRAW", "JOIN_ENTRY", "PAY_TO_ADMIN", "PLAYER_PRIZE", "ADMIN_ADJUST"] },
+        "amount": { "type": "integer" },
+        "method": { "type": "string", "enum": ["UPI", "BANK", "WALLET"] },
+        "upiOrBankDetails": { "type": "string" },
+        "matchId": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["COMPLETED", "PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fromUserId", "toUserId", "participantUids", "type", "amount", "method", "status", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global tournament settings including owner profile, UPI ID, QR, and Admin Wallet.",
+      "type": "object",
+      "properties": {
+        "ownerName": { "type": "string" },
+        "ownerTitle": { "type": "string" },
+        "ownerDpBase64": { "type": "string" },
+        "upiId": { "type": "string" },
+        "qrBase64": { "type": "string" },
+        "qrCaption": { "type": "string" },
+        "tournamentLink": { "type": "string" },
+        "contactNumber": { "type": "string" },
+        "importantNotice": { "type": "string" },
+        "adminWalletBalance": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerName", "ownerTitle", "upiId", "tournamentLink", "contactNumber", "adminWalletBalance", "updatedAt"]
+    },
+    "MapConfig": {
+      "title": "MapConfig",
+      "description": "Editable home map grid card configuration.",
+      "type": "object",
+      "properties": {
+        "mapType": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitleText": { "type": "string" },
+        "entryFee": { "type": "integer" },
+        "prizePool": { "type": "integer" },
+        "perKill": { "type": "integer" },
+        "matchTime": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mapType", "title", "subtitleText", "entryFee", "prizePool", "perKill", "matchTime", "active", "sortOrder", "updatedAt"]
+    },
+    "SmsAnnouncement": {
+      "title": "SmsAnnouncement",
+      "description": "Admin broadcast announcements and SMS logs.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "audience": { "type": "string" },
+        "recipientCount": { "type": "integer" },
+        "sentBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "audience", "recipientCount", "sentBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/Users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and player wallet balances."
+    },
+    "/Leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII player stats for leaderboard."
+    },
+    "/Matches/{matchId}": {
+      "schema": { "$ref": "#/entities/TournamentMatch" },
+      "description": "Tournament matches across all 10 map modes."
+    },
+    "/Matches/{matchId}/room_secrets/{secretId}": {
+      "schema": { "$ref": "#/entities/RoomSecret" },
+      "description": "Private room ID and password accessible only to Admin and joined players once released."
+    },
+    "/Joins/{joinId}": {
+      "schema": { "$ref": "#/entities/MatchJoin" },
+      "description": "Player match registrations, kills, positions, and payouts."
+    },
+    "/Payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Wallet ledger transactions."
+    },
+    "/AppConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Tournament owner, UPI, QR, and Admin Wallet configuration."
+    },
+    "/MapConfigs/{mapId}": {
+      "schema": { "$ref": "#/entities/MapConfig" },
+      "description": "Editable metadata and thumbnails for the 10 home map cards."
+    },
+    "/SmsAnnouncements/{smsId}": {
+      "schema": { "$ref": "#/entities/SmsAnnouncement" },
+      "description": "Broadcast notifications and SMS dispatches to members."
+    }
+  }
+}

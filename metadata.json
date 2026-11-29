@@ -1,0 +1,6 @@
+{
+  "name": "Badal Tournament",
+  "description": "Esports tournament platform with real-time match rooms, wallets, results, and payouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
